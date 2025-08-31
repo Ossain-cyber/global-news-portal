@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My News Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {margin:0; font-family:Arial, sans-serif; background:#f4f4f4; color:#222;}
+    header {background:#b30000; color:white; padding:10px; text-align:center;}
+    h1 {margin:0; font-size:1.8em;}
+
+    /* Breaking news ticker */
+    .ticker {background:#222; color:#fff; padding:8px 0; overflow:hidden; white-space:nowrap;}
+    .ticker span {display:inline-block; padding-left:100%; animation:scroll 20s linear infinite;}
+    @keyframes scroll {0%{transform:translateX(0);} 100%{transform:translateX(-100%);}}
+
+    .news-container {display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:15px; padding:20px;}
+    .card {background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.1); display:flex; flex-direction:column;}
+    .card img, .card iframe {width:100%; height:180px; object-fit:cover; border:none;}
+    .card-content {padding:15px; flex:1; display:flex; flex-direction:column;}
+    .card h3 {margin:0 0 10px; font-size:1.1em;}
+    .card p {flex:1; font-size:0.9em; color:#444;}
+    .source {margin-top:10px; font-size:0.8em; color:#b30000; font-weight:bold;}
+    a {text-decoration:none; color:inherit;}
+    footer {background:#222; color:#fff; text-align:center; padding:10px; margin-top:20px;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My News Portal</h1>
+  </header>
+
+  <div class="ticker"><span id="ticker-text">Loading headlines...</span></div>
+
+  <div class="news-container" id="news"></div>
+
+  <footer>
+    Want a website like this? Contact +2349058562478 (WhatsApp or call)
+  </footer>
+
+  <script>
+    const sources = {
+      bbc: "https://api.rss2json.com/v1/api.json?rss_url=http://feeds.bbci.co.uk/news/rss.xml",
+      cnn: "https://api.rss2json.com/v1/api.json?rss_url=http://rss.cnn.com/rss/edition.rss",
+      punch: "https://api.rss2json.com/v1/api.json?rss_url=https://punchng.com/feed/"
+    };
+
+    const newsContainer = document.getElementById("news");
+    const ticker = document.getElementById("ticker-text");
+
+    async function loadNews() {
+      let headlines = [];
+      for (let key in sources) {
+        try {
+          let res = await fetch(sources[key]);
+          let data = await res.json();
+          if (data.items) {
+            data.items.slice(0,5).forEach((item, idx) => {
+              if (idx < 1) headlines.push(item.title); // take first few for ticker
+              let media = "";
+              if (item.enclosure && item.enclosure.link) {
+                if (item.enclosure.type && item.enclosure.type.includes("video")) {
+                  media = `<iframe src="${item.enclosure.link}" allowfullscreen></iframe>`;
+                } else {
+                  media = `<img src="${item.enclosure.link}" alt="news">`;
+                }
+              }
+              newsContainer.innerHTML += `
+                <a href="article.html?source=${key}&id=${encodeURIComponent(item.guid)}">
+                  <div class="card">
+                    ${media}
+                    <div class="card-content">
+                      <h3>${item.title}</h3>
+                      <p>${item.description.replace(/(<([^>]+)>)/gi, "").slice(0,120)}...</p>
+                      <div class="source">${data.feed.title}</div>
+                    </div>
+                  </div>
+                </a>`;
+            });
+          }
+        } catch (e) {
+          console.error("Error loading", key, e);
+        }
+      }
+      ticker.innerText = headlines.join(" ⚡ ");
+    }
+    loadNews();
+  </script>
+</body>
+</html>
